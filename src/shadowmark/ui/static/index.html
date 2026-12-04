@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShadowMark · Illiquid Bond Valuation</title>
+<link rel="stylesheet" href="/static/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='6' fill='%235ef2d6'/><circle cx='16' cy='16' r='13' fill='none' stroke='%235ef2d6' stroke-opacity='.45' stroke-width='2'/></svg>">
+</head>
+<body>
+<div id="boot" class="boot">
+  <div class="boot-orb"></div>
+  <div class="boot-text">Pricing bonds that rarely trade…</div>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" class="brand-mark"><circle cx="16" cy="16" r="5.5"/><circle cx="16" cy="16" r="12" class="ring"/><circle cx="27" cy="9" r="2" class="moon"/></svg>
+    <div>
+      <div class="brand-name">ShadowMark</div>
+      <div class="brand-sub">Illiquid bond valuation · calibrated uncertainty</div>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</header>
+
+<nav class="rail">
+  <button class="rail-btn active" data-view="galaxy" title="Liquidity Galaxy">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="8" class="o"/><circle cx="5" cy="7" r="1.3"/><circle cx="18.5" cy="16" r="1.6"/></svg>
+    <span>Galaxy</span>
+  </button>
+  <button class="rail-btn" data-view="ask" title="Ask the Market">
+    <svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9" class="o"/><circle cx="20" cy="6" r="1.8"/></svg>
+    <span>Ask</span>
+  </button>
+  <button class="rail-btn" data-view="proof" title="Proof">
+    <svg viewBox="0 0 24 24"><path d="M4 20L20 4" class="o dash"/><path d="M4 19c4-1 7-5 9-8s4-5 7-6" class="o"/></svg>
+    <span>Proof</span>
+  </button>
+  <div class="rail-spacer"></div>
+  <button class="rail-btn" id="shockToggle" title="Shock Lab">
+    <svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 8-12h-6z" class="o"/></svg>
+    <span>Shock</span>
+  </button>
+</nav>
+
+<main>
+  <!-- GALAXY -->
+  <section class="view active" id="view-galaxy">
+    <canvas id="galaxy"></canvas>
+    <div class="galaxy-hud">
+      <div class="hud-title">Liquidity Galaxy</div>
+      <div class="hud-sub">Each star is a bond. <b>Brightness</b> = how recently it traded · <b>halo</b> = how unsure we are · clustered by sector, linked by issuer.</div>
+      <div class="seg" id="colorMode">
+        <button data-mode="rating" class="on">Rating</button>
+        <button data-mode="uncert">Uncertainty</button>
+        <button data-mode="liq">Liquidity</button>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="search">
+        <input id="search" placeholder="Find bond or issuer…" autocomplete="off">
+        <div class="search-results" id="searchResults"></div>
+      </div>
+    </div>
+    <div class="tooltip" id="tooltip"></div>
+
+    <div class="tape">
+      <div class="tape-controls">
+        <button id="playBtn" class="play" title="Play / pause the live trade tape"><span id="playIcon">▶</span></button>
+        <div class="speed" id="speed">
+          <button data-s="2">1×</button><button data-s="6" class="on">3×</button><button data-s="20">10×</button>
+        </div>
+        <button id="restartBtn" class="ghost" title="Restart replay">↺</button>
+      </div>
+      <div class="tape-gauge">
+        <svg viewBox="0 0 44 44" class="gauge"><circle cx="22" cy="22" r="18" class="track"/><circle cx="22" cy="22" r="18" id="gaugeArc" class="arc"/></svg>
+        <div class="gauge-text"><b id="gaugeVal">—</b><span>live coverage</span></div>
+      </div>
+      <div class="tape-meta">
+        <div><span class="lbl">Prints</span><b id="tapeN">0</b></div>
+        <div><span class="lbl">α<sub>t</sub> (ACI)</span><b id="tapeAlpha">0.100</b></div>
+        <div><span class="lbl">Date</span><b id="tapeDate">—</b></div>
+      </div>
+      <div class="tape-stream" id="tapeStream"><div class="tape-hint">Press ▶ to replay the last 30 trading days. Every print is scored <i>before</i> the model sees it.</div></div>
+    </div>
+
+    <!-- SHOCK LAB -->
+    <aside class="shock" id="shock">
+      <div class="panel-head">
+        <div><div class="panel-title">Shock Lab</div><div class="panel-sub">Change the world, watch uncertainty move.</div></div>
+        <button class="x" id="shockClose">×</button>
+      </div>
+      <div class="tabs" id="shockTabs">
+        <button data-k="rates" class="on">Rates</button><button data-k="downgrade">Downgrade</button><button data-k="sector">Sector</button>
+      </div>
+      <div class="shock-body">
+        <div class="shock-pane on" data-k="rates">
+          <label>G-sec curve parallel shift <b id="ratesVal">+50 bps</b></label>
+          <input type="range" id="ratesSize" min="-200" max="200" step="5" value="50">
+        </div>
+        <div class="shock-pane" data-k="downgrade">
+          <label>Issuer</label>
+          <select id="dgIssuer"></select>
+          <label>Notches <b id="dgVal">2</b></label>
+          <input type="range" id="dgSize" min="1" max="4" step="1" value="2">
+          <p class="note">Existing prints become pre-event evidence: the model leans on the new rating curve and the band widens.</p>
+        </div>
+        <div class="shock-pane" data-k="sector">
+          <label>Sector</label>
+          <select id="secTarget"></select>
+          <label>Widening <b id="secVal">+40 bps</b></label>
+          <input type="range" id="secSize" min="-100" max="200" step="5" value="40">
+        </div>
+        <div class="shock-actions">
+          <button class="primary" id="shockApply">Apply shock</button>
+          <button class="ghost" id="shockReset">Reset</button>
+        </div>
+        <div class="shock-result" id="shockResult"></div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ASK -->
+  <section class="view" id="view-ask">
+    <div class="page">
+      <div class="page-head">
+        <h1>Ask the Market</h1>
+        <p>Which single trade would teach us the most? Each bond is ranked by how much book-wide mark uncertainty (₹, summed 1σ value) one new print on it would remove: across the bond <i>and</i> every sibling of the same issuer. Send RFQs here first.</p>
+      </div>
+      <div class="ask-list" id="askList"></div>
+    </div>
+  </section>
+
+  <!-- PROOF -->
+  <section class="view" id="view-proof">
+    <div class="page">
+      <div class="page-head">
+        <h1>Proof</h1>
+        <p>Everything here is out-of-sample: calibrated on earlier windows, then tested on prints the model had not seen. The simulator knows the true value of every bond, so accuracy is measured against ground truth, not against other models.</p>
+      </div>
+      <div class="proof-grid" id="proofGrid"></div>
+    </div>
+  </section>
+</main>
+
+<aside class="drawer" id="drawer">
+  <button class="x" id="drawerClose">×</button>
+  <div id="drawerBody"></div>
+</aside>
+
+<script src="/static/app.js" type="module"></script>
+</body>
+</html>
